@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { assert, ifInBrowser, ifInWorker } from '@midscene/shared/utils';
 import { type ZodTypeAny, z } from 'zod';
+import { deriveTaskStatus } from '../dump/task-status';
 
 // previous defined yaml flow, as a helper
 interface MidsceneYamlFlowItemAIInput extends LocateOption {
@@ -323,11 +324,7 @@ export class ScriptPlayer<T extends MidsceneYamlScriptEnv> {
     return (agent.dump?.executions ?? [])
       .slice(executionCountBefore)
       .some((execution) =>
-        execution.tasks.some(
-          (task) =>
-            task.status === 'failed' ||
-            Boolean(task.error || task.errorMessage),
-        ),
+        execution.tasks.some((task) => deriveTaskStatus(task) === 'failed'),
       );
   }
 

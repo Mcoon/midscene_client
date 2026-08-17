@@ -645,6 +645,51 @@ tasks:
     expect(agent.recordErrorToReport).not.toHaveBeenCalled();
   });
 
+  it('does not duplicate YAML errors when a failed assert already appears in the report', async () => {
+    const error = new Error('Assertion failed: marker entry is visible');
+    const script = parseYamlScript(`
+web:
+  url: about:blank
+tasks:
+  - name: Marker entry
+    flow:
+      - aiAssert: marker entry is visible
+`);
+    const agent = createDocAgent({
+      aiAssert: vi.fn(async () => {
+        agent.dump.executions.push({
+          id: 'failed-assert',
+          logTime: Date.now(),
+          name: 'Assert - marker entry is visible',
+          tasks: [
+            {
+              taskId: 'failed-assert-task',
+              type: 'Insight',
+              subType: 'Assert',
+              status: 'finished',
+              output: false,
+              executor: async () => {},
+            },
+          ],
+        });
+        return {
+          pass: false,
+          thought: 'not visible',
+          message: error.message,
+        };
+      }),
+    });
+    const player = new ScriptPlayer(script, async () => ({
+      agent,
+      freeFn: [],
+    }));
+
+    await player.run();
+
+    expect(player.status).toBe('error');
+    expect(agent.recordErrorToReport).not.toHaveBeenCalled();
+  });
+
   it('dispatches documented Android and iOS platform-specific actions', async () => {
     const script = parseYamlScript(`
 android:

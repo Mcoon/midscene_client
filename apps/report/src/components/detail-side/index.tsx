@@ -24,6 +24,7 @@ import {
 import { Tag, Tooltip } from 'antd';
 import { useState } from 'react';
 import { isElementField, useExecutionDump } from '../store';
+import { taskErrorText } from './error-output';
 
 function isPlainObject(value: unknown): value is Record<string, any> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -700,26 +701,7 @@ const DetailSide = (): JSX.Element => {
   // Prepare error content separately (can coexist with elements)
   let errorContent: JSX.Element | null = null;
   if (task?.error || task?.errorMessage) {
-    let errorText = '';
-
-    // prefer errorMessage
-    if (task.errorMessage) {
-      errorText = task.errorMessage;
-    } else if (task.error) {
-      // if no errorMessage, try to show error object
-      if (typeof task.error === 'string') {
-        errorText = task.error;
-      } else if (typeof task.error === 'object' && task.error.message) {
-        errorText = task.error.message;
-      } else {
-        errorText = JSON.stringify(task.error, null, 2) || 'Unknown error';
-      }
-    }
-
-    // add stack info (if exists and not duplicate)
-    if (task.errorStack && !errorText.includes(task.errorStack)) {
-      errorText += `\n\nStack:\n${task.errorStack}`;
-    }
+    const errorText = taskErrorText(task);
 
     errorContent = (
       <Card
